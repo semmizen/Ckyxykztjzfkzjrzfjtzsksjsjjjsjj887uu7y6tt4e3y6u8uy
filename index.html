@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>DUMPER</title>
+<style>
+*{box-sizing:border-box; margin:0; padding:0;}
+body{
+    background:#0a0e1a;
+    font-family:'Courier New','Fira Code',monospace;
+    padding:24px;
+    color:#00ffcc;
+}
+.container{
+    max-width:1400px;
+    margin:0 auto;
+}
+.header{
+    background:linear-gradient(135deg,#0f172a,#020617);
+    padding:16px 20px;
+    border-left:5px solid #ff00aa;
+    margin-bottom:24px;
+    border-radius:12px;
+    box-shadow:0 0 15px rgba(0,255,170,0.2);
+}
+.header h1{ font-size:1.8rem; letter-spacing:-1px; color:#00ffaa; text-shadow:0 0 5px #0f0;}
+.row{
+    display:flex;
+    gap:12px;
+    flex-wrap:wrap;
+    margin-bottom:24px;
+}
+.row input{
+    flex:5;
+    background:#0a0f1f;
+    border:2px solid #ff00aa;
+    color:#00ffcc;
+    padding:14px 18px;
+    font-size:14px;
+    font-family:monospace;
+    border-radius:40px;
+    outline:none;
+}
+.row input:focus{ border-color:#00ffaa; box-shadow:0 0 8px #0f0;}
+.row button{
+    background:#0f172a;
+    border:2px solid #00ffaa;
+    color:#00ffaa;
+    padding:12px 28px;
+    font-weight:bold;
+    border-radius:40px;
+    cursor:pointer;
+    font-family:monospace;
+    transition:0.2s;
+}
+.row button:hover{ background:#00ffaa20; transform:scale(0.97);}
+.danger{ border-color:#ff4455; color:#ff6688;}
+.warning{ border-color:#ffaa33; color:#ffaa66;}
+.panel{
+    background:#03060f;
+    border:1px solid #1f3a4a;
+    border-radius:20px;
+    padding:18px;
+    margin-bottom:24px;
+}
+.panel-title{
+    font-size:1.2rem;
+    border-bottom:2px solid #ff00aa;
+    padding-bottom:8px;
+    margin-bottom:16px;
+    display:inline-block;
+}
+.queue-scroll{
+    max-height:360px;
+    overflow-y:auto;
+    margin-top:12px;
+}
+.queue-item{
+    background:#0a1022;
+    border-left:4px solid #00ffaa;
+    padding:12px;
+    margin-bottom:10px;
+    border-radius:12px;
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:12px;
+    transition:0.1s;
+}
+.queue-item:hover{ background:#111a2a;}
+.check{ width:28px;}
+.check input{ width:20px; height:20px; cursor:pointer; accent-color:#ff00aa;}
+.url{ flex:3; word-break:break-all; font-size:13px; color:#bbffdd;}
+.status-badge{ min-width:110px; font-size:11px; font-weight:bold;}
+.status-done{ color:#00ffaa; text-shadow:0 0 3px #0f0;}
+.status-fail{ color:#ff5577;}
+.status-loading{ color:#ffaa44;}
+.btn-group{ display:flex; gap:8px; flex-wrap:wrap;}
+.btn-group button{
+    background:#111b2f;
+    border:1px solid #2a5f7a;
+    color:#88ffdd;
+    padding:5px 14px;
+    border-radius:30px;
+    font-size:11px;
+    cursor:pointer;
+    font-family:monospace;
+}
+.btn-group button:hover{ background:#1f2a44;}
+.preview-box{
+    background:#010409;
+    border:1px solid #2a4a6a;
+    border-radius:16px;
+    padding:18px;
+    white-space:pre-wrap;
+    word-break:break-all;
+    font-size:13px;
+    min-height:340px;
+    max-height:500px;
+    overflow:auto;
+    font-family:monospace;
+    color:#c0ffd0;
+}
+.status-footer{
+    background:#0c1122;
+    padding:12px 20px;
+    border-radius:40px;
+    margin-top:20px;
+    font-size:13px;
+    border-left:4px solid #ff00aa;
+}
+button:active{ transform:scale(0.96);}
+</style>
+</head>
+<body>
+<div class="container">
+<div class="header">
+<h1>⚡ SOURCE DUMPER</h1>
+<div style="font-size:12px; margin-top:6px;">dump mọi link | tên file: Source_TênMiền.txt | có trạng thái rõ ràng</div>
+</div>
+
+<div class="row">
+<input type="text" id="urlInput" placeholder="https://example.com   hoặc nhập nhiều link cách dấu cách" value="https://raw.githubusercontent.com/jquery/jquery/main/README.md">
+<button id="dumpBtn">🚀 DUMP NGAY</button>
+<button id="resetQueueBtn" class="danger">🗑 RESET QUEUE</button>
+<button id="downloadAllBtn" class="warning">📦 DOWNLOAD ALL (ZIP)</button>
+</div>
+
+<div class="panel">
+<div class="panel-title">📋 QUEUE (<span id="queueCount">0</span>)</div>
+<div style="margin:10px 0 8px 0; display:flex; gap:12px;">
+<button id="selectAllBtn" style="padding:4px 12px; background:#1a2a3a;">☑ CHỌN HẾT</button>
+<button id="deselectAllBtn" style="padding:4px 12px; background:#1a2a3a;">☐ BỎ CHỌN</button>
+<button id="downloadSelectedBtn" style="padding:4px 12px; background:#2a3a2a;">📦 TẢI NHIỀU ĐÃ CHỌN (ZIP)</button>
+</div>
+<div class="queue-scroll" id="queueListArea"></div>
+</div>
+
+<div class="panel">
+<div class="panel-title">📄 NỘI DUNG (click xem hoặc sau khi dump)</div>
+<div class="preview-box" id="previewContent">// nhập link và bấm DUMP\n// sẽ hiện trạng thái thành công hoặc fail rõ ràng</div>
+</div>
+
+<div class="status-footer" id="statusMsg">✅ SẴN SÀNG | màu sắc rõ: xanh thành công, đỏ fail, vàng đang tải</div>
+</div>
+
+<script>
+let queue = [];
+
+function getDomainFromUrl(url){
+    try{
+        let host = new URL(url).hostname.replace(/^www\./,'');
+        return host.split('.')[0];
+    }catch(e){ return 'unknown'; }
+}
+function generateFileName(url){
+    return `Source_${getDomainFromUrl(url)}.txt`;
+}
+
+function renderQueue(){
+    let container = document.getElementById('queueListArea');
+    let countSpan = document.getElementById('queueCount');
+    if(!queue.length){
+        container.innerHTML = '<div style="padding:20px; text-align:center; color:#5588aa;">∅ chưa có link nào</div>';
+        countSpan.innerText = '0';
+        return;
+    }
+    let html = '';
+    for(let i=0; i<queue.length; i++){
+        let item = queue[i];
+        let shortUrl = item.url.length > 65 ? item.url.slice(0,62)+'...' : item.url;
+        let statusClass = '';
+        let statusText = '';
+        if(item.status === 'done') { statusClass = 'status-done'; statusText = '✅ THÀNH CÔNG'; }
+        else if(item.status === 'fail') { statusClass = 'status-fail'; statusText = '❌ THẤT BẠI'; }
+        else if(item.status === 'loading') { statusClass = 'status-loading'; statusText = '⏳ ĐANG DUMP...'; }
+        else { statusClass = ''; statusText = '⏸ CHỜ'; }
+        
+        html += `<div class="queue-item">
+            <div class="check"><input type="checkbox" class="qcb" data-idx="${i}"></div>
+            <div class="url">🌐 ${shortUrl}</div>
+            <div class="status-badge ${statusClass}">${statusText}</div>
+            <div class="btn-group">
+                <button class="viewBtn" data-idx="${i}">👁 XEM</button>
+                <button class="dumpAgainBtn" data-idx="${i}">🔄 DUMP LẠI</button>
+                <button class="downloadSingleBtn" data-idx="${i}">💾 TẢI (${generateFileName(item.url)})</button>
+                <button class="deleteBtn" data-idx="${i}">🗑 XÓA</button>
+            </div>
+        </div>`;
+    }
+    container.innerHTML = html;
+    countSpan.innerText = queue.length;
+    
+    // xem
+    document.querySelectorAll('.viewBtn').forEach(btn => {
+        btn.onclick = () => {
+            let idx = parseInt(btn.dataset.idx);
+            let item = queue[idx];
+            if(item.content) document.getElementById('previewContent').innerText = item.content;
+            else document.getElementById('previewContent').innerText = `// chưa có nội dung\n// trạng thái: ${item.status}`;
+        };
+    });
+    // dump lại
+    document.querySelectorAll('.dumpAgainBtn').forEach(btn => {
+        btn.onclick = async () => {
+            let idx = parseInt(btn.dataset.idx);
+            await dumpSingle(idx);
+        };
+    });
+    // tải riêng
+    document.querySelectorAll('.downloadSingleBtn').forEach(btn => {
+        btn.onclick = () => {
+            let idx = parseInt(btn.dataset.idx);
+            let item = queue[idx];
+            if(item.content && item.status === 'done'){
+                let blob = new Blob([item.content], {type:'text/plain'});
+                let a = document.createElement('a');
+                a.download = generateFileName(item.url);
+                a.href = URL.createObjectURL(blob);
+                a.click();
+                URL.revokeObjectURL(a.href);
+                updateStatus(`✅ ĐÃ TẢI: ${generateFileName(item.url)}`);
+            } else {
+                updateStatus(`❌ chưa có nội dung để tải, hãy dump lại`);
+            }
+        };
+    });
+    // xóa
+    document.querySelectorAll('.deleteBtn').forEach(btn => {
+        btn.onclick = () => {
+            let idx = parseInt(btn.dataset.idx);
+            queue.splice(idx,1);
+            renderQueue();
+            updateStatus('🗑 đã xóa 1 link');
+        };
+    });
+}
+
+async function fetchWithProxy(url){
+    const proxies = [
+        `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
+        `https://corsproxy.io/?${encodeURIComponent(url)}`,
+        `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(url)}`
+    ];
+    for(let p of proxies){
+        try{
+            let res = await fetch(p, { signal: AbortSignal.timeout(20000) });
+            if(res.ok) return await res.text();
+        }catch(e){ continue; }
+    }
+    if(url.includes('raw.githubusercontent.com') || url.includes('gist.githubusercontent')){
+        let r = await fetch(url);
+        if(r.ok) return await r.text();
+    }
+    throw new Error('KHÔNG THỂ FETCH');
+}
+
+async function dumpSingle(idx){
+    let item = queue[idx];
+    if(!item) return;
+    item.status = 'loading';
+    renderQueue();
+    try{
+        let content = await fetchWithProxy(item.url);
+        item.content = content;
+        item.status = 'done';
+        renderQueue();
+        document.getElementById('previewContent').innerText = content;
+        updateStatus(`✅ DUMP THÀNH CÔNG: ${item.url}`);
+    } catch(err){
+        item.status = 'fail';
+        item.content = `// LỖI: ${err.message}`;
+        renderQueue();
+        document.getElementById('previewContent').innerText = `// FAIL: ${err.message}`;
+        updateStatus(`❌ DUMP THẤT BẠI: ${item.url} - ${err.message}`);
+    }
+}
+
+function extractUrls(str){
+    let regex = /https?:\/\/[^\s<>"']+/g;
+    let matches = str.match(regex);
+    if(!matches) return [];
+    let unique = [];
+    for(let m of matches) if(!unique.includes(m)) unique.push(m);
+    return unique;
+}
+
+async function handleDump(){
+    let raw = document.getElementById('urlInput').value.trim();
+    if(!raw){ updateStatus('⚠️ nhập link'); return; }
+    let urls = extractUrls(raw);
+    if(urls.length === 0){ updateStatus('⚠️ không thấy link https://'); return; }
+    for(let u of urls){
+        if(!queue.some(x => x.url === u)){
+            queue.push({ url: u, content: null, status: 'pending' });
+        }
+    }
+    renderQueue();
+    for(let i=0;i<queue.length;i++){
+        if(queue[i].status === 'pending'){
+            await dumpSingle(i);
+        }
+    }
+}
+
+function resetQueue(){
+    if(queue.length && confirm(`RESET ${queue.length} LINK?`)){
+        queue = [];
+        renderQueue();
+        document.getElementById('previewContent').innerText = '// QUEUE ĐÃ RESET';
+        updateStatus('⟳ RESET TOÀN BỘ QUEUE');
+    }
+}
+
+function getSelectedIndices(){
+    let cbs = document.querySelectorAll('.qcb');
+    let sel = [];
+    cbs.forEach(cb => { if(cb.checked) sel.push(parseInt(cb.dataset.idx)); });
+    return sel;
+}
+function selectAll(){
+    document.querySelectorAll('.qcb').forEach(cb => cb.checked = true);
+    updateStatus('☑ ĐÃ CHỌN TẤT CẢ');
+}
+function deselectAll(){
+    document.querySelectorAll('.qcb').forEach(cb => cb.checked = false);
+    updateStatus('☐ BỎ CHỌN HẾT');
+}
+async function downloadSelected(){
+    let indices = getSelectedIndices();
+    if(indices.length === 0){ updateStatus('⚠️ chưa chọn link nào'); return; }
+    let items = indices.map(i => queue[i]).filter(i => i.content && i.status === 'done');
+    if(items.length === 0){ updateStatus('⚠️ không có nội dung hợp lệ để tải'); return; }
+    if(typeof JSZip === 'undefined'){
+        updateStatus('⏳ đang tải thư viện zip...');
+        let script = document.createElement('script');
+        script.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
+        script.onload = () => downloadSelected();
+        document.head.appendChild(script);
+        return;
+    }
+    let zip = new JSZip();
+    for(let it of items){
+        zip.file(generateFileName(it.url), it.content);
+    }
+    let blob = await zip.generateAsync({type:'blob'});
+    let a = document.createElement('a');
+    a.download = `selected_${Date.now()}.zip`;
+    a.href = URL.createObjectURL(blob);
+    a.click();
+    URL.revokeObjectURL(a.href);
+    updateStatus(`✅ ĐÃ TẢI ${items.length} FILE (Source_*.txt)`);
+}
+async function downloadAllQueue(){
+    let valid = queue.filter(i => i.content && i.status === 'done');
+    if(valid.length === 0){ updateStatus('⚠️ chưa có nội dung nào để tải'); return; }
+    if(typeof JSZip === 'undefined'){
+        updateStatus('⏳ đang tải jszip...');
+        let script = document.createElement('script');
+        script.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
+        script.onload = () => downloadAllQueue();
+        document.head.appendChild(script);
+        return;
+    }
+    let zip = new JSZip();
+    for(let it of valid){
+        zip.file(generateFileName(it.url), it.content);
+    }
+    let blob = await zip.generateAsync({type:'blob'});
+    let a = document.createElement('a');
+    a.download = `all_${Date.now()}.zip`;
+    a.href = URL.createObjectURL(blob);
+    a.click();
+    URL.revokeObjectURL(a.href);
+    updateStatus(`✅ TẢI ALL THÀNH CÔNG (${valid.length} FILE)`);
+}
+
+function updateStatus(msg){
+    let st = document.getElementById('statusMsg');
+    st.innerHTML = `🔔 ${msg}`;
+    setTimeout(() => {
+        if(document.getElementById('statusMsg')) st.innerHTML = `✅ SẴN SÀNG | dump thành công hiện xanh, fail đỏ, đang tải vàng | tên file Source_TênMiền.txt`;
+    }, 4000);
+}
+
+document.getElementById('dumpBtn').addEventListener('click', handleDump);
+document.getElementById('resetQueueBtn').addEventListener('click', resetQueue);
+document.getElementById('downloadAllBtn').addEventListener('click', downloadAllQueue);
+document.getElementById('selectAllBtn').addEventListener('click', selectAll);
+document.getElementById('deselectAllBtn').addEventListener('click', deselectAll);
+document.getElementById('downloadSelectedBtn').addEventListener('click', downloadSelected);
+
+// demo 2 link mẫu (hiển thị màu sắc)
+setTimeout(() => {
+    if(queue.length === 0){
+        queue.push({ url: 'https://example.com', content: '<html><body>example demo</body></html>', status: 'done' });
+        queue.push({ url: 'https://raw.githubusercontent.com/jquery/jquery/main/README.md', content: '# jQuery README\ndemo content', status: 'done' });
+        renderQueue();
+        document.getElementById('previewContent').innerText = '// demo 2 link thành công (màu xanh)';
+        updateStatus('demo có sẵn 2 link đã dump thành công');
+    }
+}, 200);
+</script>
+</body>
+</html>
